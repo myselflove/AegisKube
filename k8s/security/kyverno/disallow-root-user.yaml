@@ -1,0 +1,30 @@
+# Prohibits any pod from running as root (UID 0).
+# Requires runAsNonRoot: true explicitly on the pod or on every container
+# (using anyPattern so omitting securityContext cannot bypass the check).
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-root-user
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: check-runAsNonRoot
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Pods must set runAsNonRoot: true at the pod or container securityContext level."
+        anyPattern:
+          - spec:
+              securityContext:
+                runAsNonRoot: true
+              containers:
+                - =(securityContext):
+                    =(runAsNonRoot): true
+          - spec:
+              containers:
+                - securityContext:
+                    runAsNonRoot: true

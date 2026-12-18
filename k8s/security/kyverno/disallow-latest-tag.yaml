@@ -1,0 +1,34 @@
+# Prohibits deploying an image tagged 'latest' or without an explicit tag —
+# enforces immutable traceability for every container running in the cluster.
+apiVersion: kyverno.io/v1
+kind: ClusterPolicy
+metadata:
+  name: disallow-latest-tag
+spec:
+  validationFailureAction: Enforce
+  background: true
+  rules:
+    - name: require-image-tag
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Container images must specify an explicit tag (e.g. image:tag or image@sha256:...)."
+        pattern:
+          spec:
+            containers:
+              - image: "*:*"
+    - name: disallow-latest
+      match:
+        any:
+          - resources:
+              kinds:
+                - Pod
+      validate:
+        message: "Container images must not use the mutable 'latest' tag."
+        pattern:
+          spec:
+            containers:
+              - image: "!*:latest"
