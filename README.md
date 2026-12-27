@@ -1,6 +1,6 @@
 # AegisKube — Zero-Trust DevSecOps & Agentic AIOps Platform
 
-[![CI/CD](https://img.shields.io/badge/GitHub_Actions-DevSecOps_Pipeline-2088FF?logo=githubactions&logoColor=white)](https://github.com/myselflove/aegiskube/actions)
+[![CI/CD](https://github.com/myselflove/AegisKube/actions/workflows/devsecops.yml/badge.svg)](https://github.com/myselflove/AegisKube/actions/workflows/devsecops.yml)
 [![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/en-us/products/kubernetes-service/)
 [![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)](https://www.terraform.io/)
 [![GitOps](https://img.shields.io/badge/GitOps-Argo_CD-EF6134?logo=argo&logoColor=white)](https://argoproj.github.io/cd/)
