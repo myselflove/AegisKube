@@ -13,6 +13,7 @@ spec:
       match:
         any:
           - resources:
+              namespaces: ["dev", "staging"]
               kinds:
                 - Pod
       validate:

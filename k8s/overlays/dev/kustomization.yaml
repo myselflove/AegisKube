@@ -1,26 +1,15 @@
 apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
-
 namespace: dev
-
 resources:
-- ../../base
-- ../../security/network-policies
-- servicemonitor.yaml
-- ingress.yaml
-
-    # Image tag follows the commit SHA, aligned with the Kyverno
-    # "disallow-latest-tag" policy for complete traceability.
-
+  - ../../base
+  - ../../security/network-policies
+  - hpa.yaml
+  - servicemonitor.yaml
+  - secret-provider-class.yaml
 images:
-- name: portfolio-app
-  newName: acraegiskubedev.azurecr.io/portfolio-app
-  newTag: 0.1.0
-
-replicas:
-- count: 1
-  name: portfolio-app
-
-labels:
-- pairs:
-    environment: dev
+  - name: portfolio-app
+    newName: registry.invalid/aegiskube
+    newTag: awaiting-promotion
+patches:
+  - path: mount.yaml

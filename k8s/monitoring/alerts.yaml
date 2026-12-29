@@ -10,7 +10,7 @@ spec:
     - name: portfolio-app.rules
       rules:
         - alert: PortfolioAppDown
-          expr: up{job="portfolio-app"} == 0
+          expr: up{job="portfolio-app",namespace="dev"} == 0 or absent(up{job="portfolio-app",namespace="dev"})
           for: 2m
           labels:
             severity: critical
@@ -19,7 +19,7 @@ spec:
             description: "The portfolio-app pod is not responding for 2 minutes."
 
         - alert: PortfolioAppHighCpu
-          expr: rate(container_cpu_usage_seconds_total{pod=~"portfolio-app.*", container="portfolio-app"}[5m]) > 0.24
+          expr: rate(container_cpu_usage_seconds_total{namespace="dev",pod=~"portfolio-app.*", container="portfolio-app"}[5m]) > 0.24
           for: 5m
           labels:
             severity: warning
@@ -28,7 +28,7 @@ spec:
             description: "CPU utilization > 80% of limit (0.24 cores) for 5 minutes."
 
         - alert: PortfolioAppHighLatency
-          expr: histogram_quantile(0.95, rate(http_server_requests_seconds_bucket{job="portfolio-app"}[5m])) > 1
+          expr: histogram_quantile(0.95, sum by (le) (rate(http_server_requests_seconds_bucket{job="portfolio-app",namespace="dev"}[5m]))) > 1
           for: 5m
           labels:
             severity: warning
