@@ -23,6 +23,7 @@ jobs:
         run: |
           terraform init -input=false -backend=false
           terraform validate
+          terraform test
           terraform plan -input=false -refresh=false -out=empty.tfplan
           terraform show -json empty.tfplan | jq -e '[(.resource_changes // [])[] | select(.change.actions != ["no-op"])] | length == 0'
       - name: Check formatting
@@ -39,3 +40,20 @@ jobs:
         run: docker compose logs --tail=60
       - if: always()
         run: docker compose down -v
+  local-kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Run the local overlay in a throwaway kind cluster
+        run: |
+          kind version
+          ./scripts/kind-demo.sh --smoke
+      - if: failure()
+        run: |
+          kubectl --context kind-aegiskube-demo -n dev get events --sort-by=.metadata.creationTimestamp
+          kubectl --context kind-aegiskube-demo -n dev logs deployment/portfolio-app --tail=50
+      - if: always()
+        run: kind delete cluster --name aegiskube-demo
