@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="1800" viewBox="0 0 1600 900" role="img"><title>Where the application runs</title><desc>OPTIONAL    /    BILLABLE</desc><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#61829A"/></marker></defs>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="167" rx="0" fill="#0B2033" stroke="none" stroke-width="2"/>
+<path d="M54 33L71 26 88 33V48Q88 61 71 69Q54 61 54 48Z" fill="none" stroke="#4BDBC7" stroke-width="4"/><path d="M63 50L70 43 78 50" fill="none" stroke="#4BDBC7" stroke-width="4"/>
+<text x="104" y="56" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#4BDBC7">AEGISKUBE     /     01    AWS ARCHITECTURE</text>
+<text x="53" y="125" font-family="DejaVu Sans, sans-serif" font-size="45" font-weight="700" text-anchor="start" fill="#FFFFFF">Where the application runs</text>
+<text x="1548" y="55" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#FFB450">OPTIONAL    /    BILLABLE</text>
+<text x="51" y="217" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#087B76">AWS    /    MUMBAI    ·    ap-south-1</text>
+<text x="1548" y="217" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="400" text-anchor="end" fill="#466379">Terraform    /    lab disabled by default</text>
+<rect x="48" y="246" width="1032" height="532" rx="22" fill="#E2F2F0" stroke="#82BEB8" stroke-width="2"/>
+<text x="78" y="293" font-family="DejaVu Sans, sans-serif" font-size="28" font-weight="700" text-anchor="start" fill="#087B76">VPC    10.42.0.0/16</text>
+<text x="1047" y="291" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#087B76">Two public subnets    /    1a + 1b</text>
+<rect x="77" y="321" width="974" height="426" rx="15" fill="#F3FBFA" stroke="#ABD6D1" stroke-width="2"/>
+<text x="104" y="366" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#112E46">Amazon EKS</text>
+<text x="1022" y="364" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#466379">Private endpoint + operator /32</text>
+<rect x="105" y="400" width="396" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M2 3H34V15H2Z M2 21H34V33H2Z M8 9H10M8 27H10M19 9H28M19 27H28" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(125 419)"/>
+<text x="175" y="447" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">System pool</text>
+<text x="126" y="493" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Spring Boot   •   dev</text>
+<text x="126" y="524" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Service 80 → pod 8080</text>
+<rect x="625" y="400" width="396" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M2 3V32H34 M9 24V18M18 24V7M27 24V13" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(645 419)"/>
+<text x="695" y="447" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">Monitoring pool</text>
+<text x="646" y="493" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Prometheus + Grafana</text>
+<text x="646" y="524" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Alertmanager + MCP tools</text>
+<path d="M623 475L505 475" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<text x="564.0" y="463.0" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#466379">scrape</text>
+<rect x="105" y="592" width="916" height="122" rx="15" fill="#122F47" stroke="none" stroke-width="2"/>
+<path d="M5 15H31V33H5Z M10 15V10a8 8 0 1 1 16 0V15M18 22V26" stroke="#4BDBC7" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(128 632)"/>
+<text x="186" y="641" font-family="DejaVu Sans, sans-serif" font-size="26" font-weight="700" text-anchor="start" fill="#FFFFFF">EKS Pod Identity</text>
+<text x="186" y="681" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="400" text-anchor="start" fill="#C4DBE8">dev / portfolio-app-sa    →    read one secret via CSI</text>
+<path d="M306 590L306 556" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="1191" y="246" width="358" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M3 9L18 1 33 9V27L18 35 3 27Z M3 9L18 17 33 9M18 17V35M10 5L25 13" stroke="#215495" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(1211 265)"/>
+<text x="1261" y="293" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#215495">Amazon ECR</text>
+<text x="1212" y="339" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Immutable release tags</text>
+<text x="1212" y="370" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Pull the approved digest</text>
+<rect x="1191" y="435" width="358" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M5 15H31V33H5Z M10 15V10a8 8 0 1 1 16 0V15M18 22V26" stroke="#604AA4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(1211 454)"/>
+<text x="1261" y="482" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#604AA4">IAM + OIDC</text>
+<text x="1212" y="528" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Temporary credentials</text>
+<text x="1212" y="559" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Publish to one repository</text>
+<rect x="1191" y="624" width="358" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M3 8a15 6 0 1 0 30 0a15 6 0 1 0 -30 0M3 8V27a15 6 0 0 0 30 0V8M3 18a15 6 0 0 0 30 0" stroke="#215495" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(1211 643)"/>
+<text x="1261" y="671" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#215495">Secrets Manager</text>
+<text x="1212" y="717" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Demo value supplied</text>
+<text x="1212" y="748" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">outside Terraform state</text>
+<path d="M1189 337L1084 337" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<text x="1136.5" y="325.0" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#466379">pull</text>
+<path d="M1370 433L1370 402" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<path d="M1082 697L1186 697" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<text x="1134.0" y="685.0" font-family="DejaVu Sans, sans-serif" font-size="18" font-weight="700" text-anchor="middle" fill="#466379">read</text>
+<rect x="0" y="817" width="1600" height="83" rx="0" fill="#122F47" stroke="none" stroke-width="2"/>
+<text x="54" y="867" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#FFFFFF">Access via kubectl port-forward     /     No public app endpoint, domain, load balancer or NAT gateway</text>
+</svg>
