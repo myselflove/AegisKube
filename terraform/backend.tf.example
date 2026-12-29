@@ -1,0 +1,9 @@
+# Rename to backend.tf only when using a separate, private versioned S3 bucket.
+terraform {
+  backend "s3" {
+    region       = "ap-south-1"
+    key          = "aegiskube/lab/terraform.tfstate"
+    encrypt      = true
+    use_lockfile = true
+  }
+}

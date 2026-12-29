@@ -45,3 +45,17 @@ k8s/agent-investigator/auth
 .DS_Store
 .vscode/
 __pycache__/
+
+# Local run data
+.env
+.env.*
+!.env.example
+*.tfbackend
+*.tfplan
+.terraform.tfstate.lock.info
+/outputs/
+/evidence/
+*.pem
+*.key
+*.tar
+/terraform/backend.tf

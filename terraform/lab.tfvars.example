@@ -1,0 +1,6 @@
+# Copy to lab.tfvars only for a funded account. Set the flag manually after reviewing costs.
+enable_billable_lab = false
+account_id          = ""
+operator_cidr       = ""
+github_provider_arn = ""
+github_subject      = ""
