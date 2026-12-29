@@ -1,69 +1,55 @@
 import json
+import shutil
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
-
-from ai_security_review import (
-    build_dry_run_report,
-    main,
-    summarize_sast,
-    summarize_sbom,
-    summarize_trivy,
-)
+from ai_security_review import main, review, ask_openai
+from investigate import diagnose
 
 
-class TestAISecurityReview(unittest.TestCase):
-    def test_summarize_trivy_filters_and_sorts_critical_first(self):
-        sample = {
-            "Results": [
-                {
-                    "Target": "app.jar",
-                    "Vulnerabilities": [
-                        {"VulnerabilityID": "CVE-1", "Severity": "LOW", "PkgName": "a"},
-                        {"VulnerabilityID": "CVE-2", "Severity": "HIGH", "PkgName": "b"},
-                        {"VulnerabilityID": "CVE-3", "Severity": "CRITICAL", "PkgName": "c"},
-                    ],
-                }
-            ]
-        }
-        findings, truncated = summarize_trivy(sample)
-        self.assertFalse(truncated)
-        self.assertEqual(len(findings), 2)
-        self.assertEqual(findings[0]["id"], "CVE-3")
-        self.assertEqual(findings[1]["id"], "CVE-2")
+class ReviewTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name) / "inputs"
+        shutil.copytree(Path(__file__).with_name("examples"), self.path)
 
-    def test_summarize_sast_and_sbom(self):
-        sast_findings, sast_trunc = summarize_sast({
-            "vulnerabilities": [{"id": "s1", "severity": "Medium", "name": "B113", "location": {"file": "a.py", "start_line": 10}}]
-        })
-        self.assertFalse(sast_trunc)
-        self.assertEqual(sast_findings[0]["file"], "a.py")
+    def write(self, name, data):
+        (self.path / name).write_text(json.dumps(data))
 
-        sbom_pkgs, sbom_trunc = summarize_sbom({"packages": [{"name": "spring-boot", "versionInfo": "4.0.9"}]})
-        self.assertFalse(sbom_trunc)
-        self.assertEqual(sbom_pkgs[0]["name"], "spring-boot")
+    @patch("urllib.request.urlopen", side_effect=AssertionError("network blocked"))
+    def test_default_is_offline(self, post):
+        out = self.path / "result.md"
+        self.assertEqual(main(["--input", str(self.path), "--output", str(out)]), 0)
+        self.assertIn("GO", out.read_text())
 
-    def test_dry_run_generates_markdown_report(self):
-        with tempfile.TemporaryDirectory() as tmp:
-            tmp_path = Path(tmp)
-            trivy_file = tmp_path / "trivy.json"
-            out_file = tmp_path / "report.md"
-            trivy_file.write_text(json.dumps({"Results": []}), encoding="utf-8")
+    def test_missing(self):
+        self.assertEqual(review(self.path / "missing")[0], "INCOMPLETE")
 
-            rc = main(["--trivy", str(trivy_file), "--output", str(out_file), "--dry-run"])
-            self.assertEqual(rc, 0)
-            content = out_file.read_text(encoding="utf-8")
-            self.assertIn("AegisKube AI Security Review", content)
-            self.assertIn("**GO**", content)
+    def test_no_source_scan(self):
+        for obj in [{}, {"results": []}, {"results": [], "paths": {"scanned": ["file"]}, "errors": [1]}]:
+            self.write("semgrep.json", obj)
+            self.assertEqual(review(self.path)[0], "INCOMPLETE")
 
-    def test_dry_run_nogo_when_critical_present(self):
-        report = build_dry_run_report(
-            [{"id": "CVE-999", "severity": "CRITICAL"}],
-            [],
-            [],
-        )
-        self.assertIn("**NO-GO**", report)
+    def test_finding(self):
+        self.write("semgrep.json", {"paths": {"scanned": ["A.java"]}, "results": [
+            {"extra": {"severity": "ERROR"}, "check_id": "sample", "start": {"line": 4}, "path": "A.java"}]})
+        self.assertEqual(review(self.path)[0], "NO-GO")
 
+    def test_uncapped_totals(self):
+        self.write("trivy-report.json", {"ArtifactName": "demo", "Results": [
+            {"Target": "example.jar", "Vulnerabilities": [{"Severity": "HIGH"}] * 35}]})
+        result, body = review(self.path)
+        self.assertEqual(result, "NO-GO")
+        self.assertIn("35 total, 30 shown", body)
 
-if __name__ == "__main__":
-    unittest.main()
+    def test_incident(self):
+        self.assertIn("Readiness", diagnose(json.loads((self.path / "incident.json").read_text()))[0])
+
+    @patch.dict("os.environ", OPENAI_MODEL="mock", OPENAI_API_KEY="mock")
+    @patch("urllib.request.urlopen")
+    def test_response(self, post):
+        post.return_value.__enter__.return_value.read.return_value = json.dumps({
+            "status": "completed", "output": [{"content": [{"type": "output_text", "text": "Check"}]}]})
+        self.assertEqual(ask_openai("fixture"), "Check")

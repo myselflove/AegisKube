@@ -7,7 +7,7 @@ spec:
   project: default
 
   source:
-    repoURL: https://github.com/myselflove/aegiskube.git
+    repoURL: https://github.com/myselflove/AegisKube.git
     targetRevision: main
     path: k8s/overlays/dev
 

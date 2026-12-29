@@ -10,13 +10,13 @@ data:
     {
       "title": "AegisKube App - Overview",
       "uid": "aegiskube-app",
-      "schemaVersion": 42,
+      "schemaVersion": 39,
       "version": 1,
       "time": {
-        "from": "now-6h",
+        "from": "now-15m",
         "to": "now"
       },
-      "refresh": "30s",
+      "refresh": "10s",
       "panels": [
         {
           "id": 1,
@@ -31,7 +31,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum(rate(http_server_requests_seconds_count{job=\"portfolio-app\"}[5m])) by (status)"
+              "expr": "sum(rate(http_server_requests_seconds_count{job=\"portfolio-app\", namespace=\"dev\"}[5m])) by (status)"
             }
           ]
         },
@@ -48,7 +48,7 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=\"portfolio-app\"}[5m])) by (le))"
+              "expr": "histogram_quantile(0.95, sum(rate(http_server_requests_seconds_bucket{job=\"portfolio-app\", namespace=\"dev\"}[5m])) by (le))"
             }
           ]
         },
@@ -88,7 +88,7 @@ data:
         },
         {
           "id": 5,
-          "title": "AI Agent Calls (Success vs Failure)",
+          "title": "Last review succeeded (1 = yes)",
           "type": "timeseries",
           "gridPos": {
             "h": 8,
@@ -99,13 +99,18 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "sum by (status) (ai_agent_call_total)"
+              "expr": "ai_review_last_success"
             }
-          ]
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short"
+            }
+          }
         },
         {
           "id": 6,
-          "title": "Average AI Agent Call Duration",
+          "title": "Last review duration",
           "type": "timeseries",
           "gridPos": {
             "h": 8,
@@ -116,9 +121,14 @@ data:
           "targets": [
             {
               "refId": "A",
-              "expr": "avg(ai_agent_call_duration_seconds)"
+              "expr": "ai_review_last_duration_seconds"
             }
-          ]
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s"
+            }
+          }
         }
       ]
     }

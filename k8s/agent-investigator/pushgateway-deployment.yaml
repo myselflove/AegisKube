@@ -11,6 +11,7 @@ spec:
     metadata:
       labels: { app: pushgateway }
     spec:
+      automountServiceAccountToken: false
       # Scheduled on the "monitoring" node pool alongside Prometheus to avoid cross-pool overhead.
       nodeSelector:
         workload: observability

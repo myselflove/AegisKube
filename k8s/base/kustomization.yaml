@@ -4,8 +4,6 @@ kind: Kustomization
 resources:
   - deployment.yaml
   - service.yaml
-  - hpa.yaml
-  - secret-provider-class.yaml
   - serviceaccount.yaml
 
 labels:

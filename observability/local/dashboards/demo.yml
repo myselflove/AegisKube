@@ -1,0 +1,7 @@
+apiVersion: 1
+providers:
+  - name: AegisKube
+    type: file
+    disableDeletion: true
+    options:
+      path: /var/lib/grafana/demo

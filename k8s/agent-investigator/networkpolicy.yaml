@@ -1,13 +1,15 @@
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
-  name: allow-mcp-to-monitoring
-  namespace: monitoring
+  name: internal-tools
+  namespace: ai-agent
 spec:
   podSelector: {}
-  policyTypes: ["Ingress"]
+  policyTypes: [Ingress]
   ingress:
     - from:
         - namespaceSelector:
-            matchLabels: { purpose: mcp-tools }
-      ports: [{ protocol: TCP, port: 9090 }]
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - {protocol: TCP, port: 9091}

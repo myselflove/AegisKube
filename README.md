@@ -1,147 +1,112 @@
-# AegisKube — Zero-Trust DevSecOps & Agentic AIOps Platform
+# AegisKube
 
-[![CI/CD](https://github.com/myselflove/AegisKube/actions/workflows/devsecops.yml/badge.svg)](https://github.com/myselflove/AegisKube/actions/workflows/devsecops.yml)
-[![Azure AKS](https://img.shields.io/badge/Cloud-Azure_AKS-0078D4?logo=microsoftazure&logoColor=white)](https://azure.microsoft.com/en-us/products/kubernetes-service/)
-[![Terraform](https://img.shields.io/badge/IaC-Terraform-844FBA?logo=terraform&logoColor=white)](https://www.terraform.io/)
-[![GitOps](https://img.shields.io/badge/GitOps-Argo_CD-EF6134?logo=argo&logoColor=white)](https://argoproj.github.io/cd/)
-[![Security](https://img.shields.io/badge/Security-Trivy_%E2%80%A2_Semgrep_%E2%80%A2_Cosign-1E90FF?logo=aquasec&logoColor=white)](https://trivy.dev/)
-[![Policy](https://img.shields.io/badge/Policy-Kyverno-000000?logo=kyverno&logoColor=white)](https://kyverno.io/)
-[![Observability](https://img.shields.io/badge/Observability-Prometheus_%E2%80%A2_Grafana-F46800?logo=grafana&logoColor=white)](https://grafana.com/)
-[![Spring Boot](https://img.shields.io/badge/Java_21-Spring_Boot_4.0.11-6DB33F?logo=springboot&logoColor=white)](https://spring.io/)
+**A Java service you can observe on a laptop, a release you can trace to a digest, and an optional Kubernetes deployment on AWS in Mumbai.**
 
-> **Maintainer:** Love Kumar ([github.com/myselflove](https://github.com/myselflove))  
-> **Repository:** [github.com/myselflove/aegiskube](https://github.com/myselflove/aegiskube)
+[Local demo](#run-the-demo) · [AWS architecture](#how-the-aws-lab-works) · [Pipeline](#follow-a-release) · [Interview guide](docs/interview.md) · [AWS runbook](docs/aws.md) · [CI evidence](https://github.com/myselflove/AegisKube/actions)
 
-**AegisKube** is a security-first cloud-native Kubernetes platform engineered for **Microsoft Azure (AKS)**. It combines modular **Terraform Infrastructure as Code**, a multi-gate **DevSecOps CI/CD pipeline** (GitHub Actions & GitLab CI), **pull-based GitOps delivery with Argo CD**, **Kyverno & NetworkPolicy runtime guardrails**, **Prometheus/Grafana observability**, and a **read-only Agentic AIOps investigator** built on **Azure AI Foundry** and the **Model Context Protocol (MCP)**.
+AegisKube answers a practical question. When a change lands, how do we know the service works, what went into the image and which version should run? This repository uses a small Spring Boot service so you can follow a single request from a Java handler to a Prometheus counter and a Grafana panel.
 
----
+> **Zero AWS spend for the demo.** Use Docker Compose or kind. No AWS login, domain, hosted cluster or OpenAI key is required. The optional EKS design is billable and disabled by default. The diagrams describe the implementation and intended deployment, not a live AWS account.
 
-## System Architecture
+## Verified in GitHub Actions
 
-![AegisKube Architecture](docs/architecture/aegiskube-architecture.png)
+The following checks ran against [revision 94ea5e9](https://github.com/myselflove/AegisKube/commit/94ea5e91b889783a0ae651074be159b2f22db84a) on 29 December 2026. Open a job to see its logs. All cloud publishing remained disabled.
 
-### End-to-End Delivery & Investigation Flow
+| Evidence | Observed result |
+| --- | --- |
+| [Application and overlays](https://github.com/myselflove/AegisKube/actions/runs/52573889672/job/162672821147) | Four Java tests and seven Python tests passed. Local, dev and staging overlays rendered. |
+| [Image and source scan](https://github.com/myselflove/AegisKube/actions/runs/52573889672/job/162672821794) | Four Semgrep rules scanned five targets. No matches, no HIGH or CRITICAL Trivy findings, 128 SPDX entries. Results apply to this build and scan date. |
+| [Local Kubernetes](https://github.com/myselflove/AegisKube/actions/runs/52573889648/job/162672820910) | The Deployment rolled out on kind. The forwarded Service returned UP. |
+| [Local monitoring](https://github.com/myselflove/AegisKube/actions/runs/52573889648/job/162672821576) | 30 homepage requests, healthy scrape and Grafana dashboard response. |
+| [Terraform](https://github.com/myselflove/AegisKube/actions/runs/52573889648/job/162672821374) | Two mock tests passed. The fresh default plan made no changes. |
 
-```mermaid
-flowchart LR
-    Dev["Developer Push (main)"] --> CI["CI Pipeline<br/>Tests • Semgrep • Docker • Trivy • Syft/Cosign"]
-    CI -->|OIDC Auth| ACR["Azure Container Registry (ACR)"]
-    CI -->|Advisory Review| AI["AI Security Review<br/>(Azure AI Foundry)"]
-    CI -->|Update Tag| Git["Kustomize Overlay<br/>(k8s/overlays/dev)"]
-    Git -->|Pull Sync| Argo["Argo CD"]
-    Argo -->|Reconcile| AKS["Azure AKS Cluster<br/>(Kyverno • NetworkPolicy • CSI Key Vault)"]
-    AKS --> Prom["Prometheus & Grafana<br/>(Tainted Monitoring Pool)"]
-    AI <-->|Read-Only MCP over TLS| AKS
-    AI <-->|PromQL over TLS| Prom
-```
+## Run the demo
 
----
+Use a Bash shell with Docker Compose v2, curl and Python 3.10+. The first run downloads public images and Maven dependencies. On Windows use WSL2 with Docker integration.
 
-## Key Engineering Pillars
-
-### 1. Passwordless Zero-Trust Identity & Supply Chain
-- **OIDC Federation Everywhere**: CI/CD pipelines authenticate to Azure using short-lived OIDC tokens (`azure/login@v2` / GitLab OIDC) with zero static service principal secrets.
-- **Workload Identity + Key Vault CSI**: Application pods authenticate to Azure Key Vault using Microsoft Entra Workload Identity bound to `portfolio-app-sa`, mounting secrets directly into memory.
-- **Blocking Security Gates**: Builds fail automatically on `HIGH`/`CRITICAL` container vulnerabilities (`Trivy`) and run static analysis (`Semgrep`).
-- **Cryptographic Provenance**: Generates SPDX JSON SBOMs (`Syft`) and keyless container signatures (`Sigstore Cosign`) attached as OCI 1.1 referrers.
-
-### 2. Kubernetes Runtime Governance & GitOps
-- **Pull-Based Argo CD**: CI never receives cluster-admin credentials; it updates `k8s/overlays/dev/kustomization.yaml` and Argo CD reconciles drift (`selfHeal: true`, `prune: true`).
-- **Kyverno Admission Control**: Enforces `disallow-root-user` (explicit `runAsNonRoot: true` via `anyPattern`) and `disallow-latest-tag` (explicit image tags required, `:latest` forbidden).
-- **Zero-Trust Networking**: Default-deny `NetworkPolicy` in `dev` with explicit ingress on port `8080` and CoreDNS egress on port `53`.
-
-### 3. Observability & Agentic AIOps (Diagnose-Only)
-- **Dedicated Tainted Monitoring Pool**: Separates `kube-prometheus-stack` (Prometheus, Grafana, Alertmanager) and Pushgateway from application workloads (`workload=observability:NoSchedule`).
-- **Dashboard-as-Code**: Grafana dashboard provisioned declaratively via `ConfigMap` (`observability/dashboard-configmap.yaml`), tracking request rate, P95 latency, CPU limits, HPA replicas, and AI review telemetry.
-- **Read-Only AI Incident Investigator**: Connects Azure AI Foundry to `kubernetes-mcp-server` (with `Secret` resources blacklisted and read-only RBAC), `prometheus-mcp-server`, and Azure AI Search RAG runbooks.
-
----
-
-## Repository Layout
-
-```text
-aegiskube/
-├── .github/workflows/devsecops.yml     # GitHub Actions DevSecOps & GitOps pipeline
-├── .gitlab-ci.yml                      # Alternative GitLab CI/CD pipeline
-├── Dockerfile                          # Multi-stage non-root (UID 1001) Spring Boot image
-├── docker-compose.yml                  # Local verification stack (App + Prometheus + Grafana)
-├── pom.xml                             # Maven build (Spring Boot 4.0.9, Java 21, Actuator/Micrometer)
-├── src/                                # Spring Boot API (/ , /api/status, /actuator/prometheus) & tests
-├── terraform/                          # Azure IaC (VNet, AKS, ACR, Key Vault, AI Foundry, Monitoring Pool)
-├── k8s/
-│   ├── base/                           # Core Deployment, Service, HPA, ServiceAccount, SecretProviderClass
-│   ├── overlays/{dev,staging}/         # Kustomize environment overlays, Ingress, ServiceMonitor
-│   ├── security/                       # Kyverno ClusterPolicies & zero-trust NetworkPolicies
-│   ├── monitoring/                     # GitOps-managed PrometheusRule alerts
-│   └── agent-investigator/             # K8s/Prometheus MCP servers, RBAC, Pushgateway, TLS Ingress
-├── argocd/                             # Argo CD Application declarations
-├── observability/                      # Helm values, Grafana dashboard-as-code, local Prometheus config
-├── ai-agent/                           # CI AI security review runner, unit tests, OIDC & RAG docs
-├── scripts/bootstrap-backend.sh        # One-time Azure Terraform remote state bootstrap
-└── docs/                               # Deep-dive architecture, variables, and troubleshooting logs
-```
-
----
-
-## Quick Start: Local Verification (No Azure Required)
-
-You can test the application, security review script, and observability stack locally in minutes:
-
-### 1. Run Spring Boot & Python Unit Tests
 ```bash
-# Run Spring Boot application & Actuator integration tests (requires JDK 21)
-./mvnw test
-
-# Run Python AI security review unit tests + offline dry-run
-python -m unittest discover -s ai-agent -v
-python ai-agent/ai_security_review.py --dry-run --output ai-security-report.md
+git clone --branch aws-migration https://github.com/myselflove/AegisKube.git
+cd AegisKube
+./scripts/demo.sh
 ```
 
-### 2. Run the Full Local Observability Stack (Docker Compose)
+The script starts three services, sends 30 requests and checks the Prometheus target and provisioned Grafana dashboard. Open the following pages on your own laptop.
+
+| Open | What to show |
+| --- | --- |
+| [Application](http://127.0.0.1:8080/) | Refresh three times to increment the home request counter. |
+| [Service metadata](http://127.0.0.1:8080/api/status) | Java version, service name, timestamp and a static status. Use [Actuator health](http://127.0.0.1:8080/actuator/health) for the health check. |
+| [Prometheus](http://127.0.0.1:9090/targets) | Check that portfolio-app is UP. Query `aegiskube_home_requests_total`. |
+| [Grafana](http://127.0.0.1:3000/d/aegis-local) | A read-only dashboard shows requests, traffic rate, p95, heap use, scrape health and uptime. Let it collect a few samples. |
+
+![Local request, metrics and dashboard walkthrough](docs/architecture/local.svg)
+
+Stop the demo and remove this Compose project's disposable volumes with `docker compose down -v`. Keep the loopback services private. They are designed for a single-user laptop.
+
+### Show Kubernetes without renting a cluster
+
+Stop Compose first to release port 8080. With Docker, kind and kubectl installed, run the following from the repository root.
+
 ```bash
-docker compose up --build -d
+./scripts/kind-demo.sh
+# After viewing http://127.0.0.1:8080/api/status press Ctrl+C
+kind delete cluster --name aegiskube-demo
 ```
-Verify the endpoints once healthy:
-- **Application Root**: `curl http://localhost:8080/` → `AegisKube Platform — Healthy`
-- **Service Status JSON**: `curl http://localhost:8080/api/status`
-- **Prometheus Metrics**: `curl http://localhost:8080/actuator/prometheus | grep aegiskube_home_requests_total`
-- **Prometheus UI**: `http://localhost:9090/targets` (verify `portfolio-app` target is `UP`)
-- **Grafana UI**: `http://localhost:3000` (login: `admin` / `admin`; add Prometheus data source `http://prometheus:9090` and import `observability/dashboard-portfolio-app.json`)
 
----
+The script creates an isolated kind cluster, loads the image, applies the [local overlay](k8s/overlays/local), waits for readiness and forwards the Service. The pod runs as UID 1001 with a read-only root filesystem, writable temporary storage, dropped capabilities and separate startup, readiness and liveness probes.
 
-## Azure AKS Cloud Deployment Guide
+## How the AWS lab works
 
-1. **Bootstrap Remote Terraform Backend**:
-   ```bash
-   az login
-   ./scripts/bootstrap-backend.sh
-   ```
-2. **Provision Azure Infrastructure**:
-   ```bash
-   cd terraform
-   terraform init
-   terraform apply
-   ```
-3. **Populate Cluster Identifiers**:
-   Update the `<AZURE_WORKLOAD_IDENTITY_CLIENT_ID>`, `<AZURE_TENANT_ID>`, `<INGRESS_PUBLIC_IP>`, and ACME email placeholders in:
-   - `k8s/base/serviceaccount.yaml`
-   - `k8s/base/secret-provider-class.yaml`
-   - `k8s/overlays/dev/ingress.yaml` & `k8s/agent-investigator/ingress.yaml`
-   - `k8s/agent-investigator/cluster-issuer-*.yaml`
-4. **Install Cluster Add-ons & Sync via Argo CD**:
-   See [DevSecOps Deployment Guide](docs/devsecops-README.md) and [CI/CD Variables Reference](docs/ci-variables.md) for the complete setup walkthrough.
+![AWS Mumbai VPC, Amazon EKS, IAM, ECR and Secrets Manager](docs/architecture/mumbai.svg)
 
----
+| Boundary | Implementation | Design decision |
+| --- | --- | --- |
+| Network | [Mumbai VPC and two subnets](terraform/modules/lab/network.tf) | Two availability zones, public node addressing for outbound access, no NAT gateway. The application stays behind a ClusterIP. |
+| Compute | [EKS and managed node groups](terraform/modules/lab/eks.tf) | One system node and one tainted monitoring node. This is a small lab and a node failure can interrupt service. |
+| Access | [IAM and publisher roles](terraform/modules/lab/registry.tf) | Temporary CI credentials via OIDC. No AWS keys in Git. Only the release role can publish through this workflow. |
+| Secrets | [Pod Identity and CSI](k8s/overlays/dev/secret-provider-class.yaml) | The dev service account can mount one demo secret. Its content stays outside Terraform state. The Java handler does not use the value. |
+| Delivery | [Argo CD](argocd) and [Kustomize](k8s/overlays) | Dev HPA targets 1–3 pods. Staging is a separate two-replica smoke environment without the dev identity. Both require promotion before use. |
+| Monitoring | [Helm values](observability/values-monitoring.yaml), [dashboard](observability/dashboard-portfolio-app.json) and [alerts](k8s/monitoring/alerts.yaml) | Scrape every 30 seconds. Detect missing targets, high CPU and slow responses. Configure notification receivers separately. |
 
-## Documentation Index
+**Cost check** — Running EKS incurs control-plane charges, plus compute, public IPv4, storage and other usage. A free-tier account does not guarantee a free EKS deployment. The lab has no automatic expiry. See [AWS pricing](https://aws.amazon.com/eks/pricing/) and the [deployment and teardown guide](docs/aws.md).
 
-| Document | Focus |
-|---|---|
-| [DevSecOps Architecture & Setup](docs/devsecops-README.md) | Terraform, AKS, GitOps, Kyverno, NetworkPolicies, and Observability deep dive |
-| [AI Incident Investigator Guide](ai-agent/docs/ai-agent-README.md) | Azure AI Foundry, MCP servers, Azure AI Search RAG, and CI telemetry |
-| [CI/CD Variables Reference](docs/ci-variables.md) | Required GitHub Actions / GitLab CI secrets and OIDC identities |
-| [Architectural Trade-offs](TRADE-OFFS.md) | Deliberate engineering scoping decisions and cost constraints |
-| [DevSecOps Troubleshooting Log](docs/devsecops-troubleshooting.md) | Real infrastructure, OIDC, Kyverno, and Kustomize incident resolutions |
-| [AI Agent Troubleshooting Log](ai-agent/docs/ai-agent-troubleshooting.md) | Foundry, RBAC, quota, and MCP transport debugging history |
-| [Incident Demo Scenarios](ai-agent/demo-scenarios.md) | Step-by-step simulated incident walkthroughs |
+To inspect the default empty plan, use Terraform 1.10+ in a fresh checkout without a backend or variable overrides. The mock-provider tests also exercise the opt-in configuration without contacting an AWS account.
+
+```bash
+terraform -chdir=terraform init -backend=false
+terraform -chdir=terraform validate
+terraform -chdir=terraform test
+terraform -chdir=terraform plan -refresh=false
+```
+
+## Follow a release
+
+![Build, scan, sign and review a digest promotion](docs/architecture/delivery.svg)
+
+1. [GitHub Actions](.github/workflows/devsecops.yml) runs Java and Python tests and renders the Kubernetes overlays. The [companion workflow](.github/workflows/infra.yml) tests Terraform, Compose and kind. A [GitLab alternative](.gitlab-ci.yml) is available for a trusted, dedicated runner.
+2. Semgrep runs [four focused rules](.semgrep/application.yml) over Java and Python. Syft inventories the candidate archive and Trivy checks it for HIGH and CRITICAL vulnerabilities. The security report shows incomplete evidence explicitly.
+3. A manually authorized release can load the checked archive, publish to ECR, sign the digest with Cosign, attest the SPDX inventory and return a [promotion patch](scripts/publish.sh). The workflow cannot push a deployment commit.
+4. A reviewer verifies the digest and approves a Git change. Argo CD reconciles the approved overlay on main. Revert that change to roll back to an available previous digest. The existing Kyverno rules enforce non-root execution and image reference conventions. Signature verification is a release-review step.
+
+## Investigate a failure with ChatGPT
+
+```bash
+python3 ai-agent/investigate.py
+python3 ai-agent/ai_security_review.py --dry-run --input ai-agent/examples
+python3 -m unittest discover -s ai-agent -v
+```
+
+The first command explains a simulated readiness failure. The second uses a labelled example directory to create a report and a prompt under `evidence/`. Review and paste the synthetic prompt into ChatGPT to ask for an explanation. For real CI results download the security-evidence artifact into an empty evidence directory and omit `--input ai-agent/examples`.
+
+[Investigation guide](ai-agent/README.md) covers live read-only snapshots, private MCP tools, local runbooks and the separately billed, optional OpenAI API path. Default runs make no model calls. AI advice cannot override a blocked release.
+
+## Reproduce the evidence
+
+| Check | Source |
+| --- | --- |
+| HTTP metadata, health and exported counter | [Java tests](src/test/java/com/myselflove/aegiskube/AegisKubeApplicationTests.java) · run `./mvnw test` with JDK 21 |
+| Fail-closed security review | [Python tests](ai-agent/test_ai_security_review.py) · missing data returns exit 2 |
+| No AWS resources by default | [Terraform tests](terraform/tests/lab.tftest.hcl) · inspect the workflow's empty plan |
+| Interview narrative, live checks and troubleshooting | [Five-minute demo](docs/interview.md) |
+
+Maintained by [Love Kumar](https://github.com/myselflove) · [MIT License](LICENSE)

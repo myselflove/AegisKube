@@ -1,231 +1,128 @@
-name: AegisKube DevSecOps Pipeline
-
+name: AegisKube DevSecOps
 on:
   push:
-    branches: [main]
-    paths-ignore:
-      - "**.md"
-      - "docs/**"
+    branches: [main, aws-migration]
+    paths-ignore: ['**.md', 'docs/**']
   pull_request:
     branches: [main]
-
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: Publish to existing billable Mumbai ECR and create a GitOps patch
+        type: boolean
+        default: false
 permissions:
-  contents: write
-  id-token: write
-  security-events: write
-
-env:
-  JAVA_VERSION: "21"
-  IMAGE_TAG: ${{ github.sha }}
-
+  contents: read
 jobs:
-  unit-test:
-    name: Unit Tests (Java + Python)
+  checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Set up JDK 21
-        uses: actions/setup-java@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@cf277c60eb25467037889841efdb72551f06f6c3
         with:
           distribution: temurin
-          java-version: ${{ env.JAVA_VERSION }}
+          java-version: '21'
           cache: maven
-
-      - name: Run Spring Boot tests
-        run: ./mvnw -B test
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
+      - run: ./mvnw -B test
+      - run: python3 -m unittest discover -s ai-agent -v
+      - name: Render all overlays and validate the promotion tool
+        run: |
+          for profile in local dev staging; do kubectl kustomize "k8s/overlays/$profile" > /dev/null; done
+          image="123456789012.dkr.ecr.ap-south-1.amazonaws.com/aegiskube@sha256:$(printf 'a%.0s' {1..64})"
+          python3 scripts/promote.py dev "$image" --secret-name aegiskube-mumbai/demo-fixture
+          kubectl kustomize k8s/overlays/dev | grep -F "$image"
+          python3 scripts/promote.py staging "$image"
+          kubectl kustomize k8s/overlays/staging | grep -F "$image"
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@a26af69be951a213d495a4c3e4e4022e16d87065
         with:
           python-version: "3.12"
-
-      - name: Install Python dependencies and test AI security review script
+      - name: Scan Java and Python with versioned rules
         run: |
-          pip install --no-cache-dir requests
-          python -m unittest discover -s ai-agent -v
-
-  semgrep-sast:
-    name: SAST (Semgrep)
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Run Semgrep SAST
-        uses: semgrep/semgrep-action@v1
-        with:
-          config: p/default
-        env:
-          SEMGREP_TIMEOUT: 60
-
-  build-and-scan:
-    name: Build Image, Trivy Gate & Syft SBOM
-    runs-on: ubuntu-latest
-    needs: [unit-test, semgrep-sast]
-    outputs:
-      image-name: ${{ steps.meta.outputs.image_name }}
-      short-sha: ${{ steps.meta.outputs.short_sha }}
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Compute image metadata
-        id: meta
+          mkdir -p evidence
+          python -m pip install --disable-pip-version-check semgrep==1.190.0
+          semgrep scan --metrics=off --config .semgrep/application.yml --strict --error --json-output evidence/semgrep.json src ai-agent scripts
+      - name: Build the release candidate once
         run: |
-          SHORT_SHA="${GITHUB_SHA::8}"
-          REGISTRY="${{ vars.ACR_LOGIN_SERVER }}"
-          if [ -z "$REGISTRY" ]; then
-            REGISTRY="ghcr.io/${{ github.repository_owner }}"
-          fi
-          echo "short_sha=${SHORT_SHA}" >> "$GITHUB_OUTPUT"
-          echo "image_name=${REGISTRY}/aegiskube-app" >> "$GITHUB_OUTPUT"
-
-      - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@v3
-
-      - name: Build container image tarball
-        uses: docker/build-push-action@v6
+          docker build -t "aegiskube:$GITHUB_SHA" .
+          docker save -o image.tar "aegiskube:$GITHUB_SHA"
+          sha256sum image.tar > evidence/archive.sha256
+      - name: Generate SPDX inventory
+        uses: anchore/sbom-action@e22c389904149dbc22b58101806040fa8d37a610
         with:
-          context: .
-          load: true
-          tags: ${{ steps.meta.outputs.image_name }}:${{ steps.meta.outputs.short_sha }}
-          outputs: type=docker,dest=/tmp/image.tar
-
-      - name: Run Trivy JSON report
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          input: /tmp/image.tar
-          format: json
-          output: trivy-report.json
-
-      - name: Enforce Trivy blocking gate (HIGH/CRITICAL)
-        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
-        with:
-          input: /tmp/image.tar
-          format: table
-          exit-code: "1"
-          ignore-unfixed: true
-          severity: HIGH,CRITICAL
-
-      - name: Generate SPDX SBOM (Syft)
-        uses: anchore/sbom-action@v0.17.7
-        with:
-          image: docker-archive:/tmp/image.tar
+          image: docker-archive:image.tar
           format: spdx-json
-          output-file: sbom.json
-
-      - name: Upload scan & SBOM artifacts
-        uses: actions/upload-artifact@v4
+          output-file: evidence/sbom.json
+          upload-artifact: false
+      - name: Fail on HIGH or CRITICAL image findings
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25
+        with:
+          input: image.tar
+          scanners: vuln
+          format: json
+          output: evidence/trivy-report.json
+          severity: HIGH,CRITICAL
+          exit-code: '1'
+      - name: Review available evidence even when a scanner fails
+        if: always()
+        run: python3 ai-agent/ai_security_review.py --dry-run
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
-          name: security-artifacts
+          name: security-evidence
+          path: evidence/
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main'
+        with:
+          name: candidate
+          path: image.tar
+          retention-days: 1
+  publish:
+    needs: [checks, scan]
+    if: github.event_name == 'workflow_dispatch' && inputs.publish && github.ref == 'refs/heads/main' && vars.AWS_RELEASE_ENABLED == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    environment: aws-release
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ap-south-1
+      RELEASE_SHA: ${{ github.sha }}
+      DEMO_SECRET_NAME: ${{ vars.DEMO_SECRET_NAME }}
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: candidate
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: security-evidence
+          path: evidence
+      - uses: sigstore/cosign-installer@398d4b0eeef1380460a10c8013a76f728fb906ac
+        with:
+          cosign-release: v2.5.3
+      - uses: aws-actions/configure-aws-credentials@61815dcd50bd041e203e49132bacad1fd04d2708
+        with:
+          role-to-assume: ${{ vars.AWS_PUBLISH_ROLE_ARN }}
+          aws-region: ap-south-1
+          role-duration-seconds: 900
+      - run: ./scripts/publish.sh
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: reviewed-promotion
           path: |
-            trivy-report.json
-            sbom.json
-
-  ai-security-review:
-    name: AI Security Review
-    runs-on: ubuntu-latest
-    needs: [build-and-scan]
-    if: always() && needs.build-and-scan.result == 'success'
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Download security artifacts
-        uses: actions/download-artifact@v4
-        with:
-          name: security-artifacts
-
-      - name: Set up Python 3.12
-        uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-
-      - name: Install dependencies
-        run: pip install --no-cache-dir requests
-
-      - name: Run AI Security Review (Foundry or local dry-run fallback)
-        env:
-          FOUNDRY_PROJECT_ENDPOINT: ${{ vars.FOUNDRY_PROJECT_ENDPOINT }}
-          FOUNDRY_AGENT_NAME: ${{ vars.FOUNDRY_AGENT_NAME }}
-          AI_REVIEW_CLIENT_ID: ${{ secrets.AI_REVIEW_CLIENT_ID }}
-          AZURE_TENANT_ID: ${{ secrets.AZURE_TENANT_ID }}
-          PUSHGATEWAY_URL: ${{ vars.PUSHGATEWAY_URL }}
-          PUSHGATEWAY_AUTH: ${{ secrets.PUSHGATEWAY_AUTH }}
-        run: |
-          if [ -n "${FOUNDRY_PROJECT_ENDPOINT}" ] && [ -n "${AI_REVIEW_CLIENT_ID}" ]; then
-            OIDC_TOKEN=$(curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-              "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=api://AzureADTokenExchange" | python3 -c "import sys,json; print(json.load(sys.stdin)['value'])")
-            AZURE_AI_REVIEW_TOKEN="$OIDC_TOKEN" python ai-agent/ai_security_review.py
-          else
-            echo "Azure AI Foundry variables not configured; running deterministic dry-run review."
-            python ai-agent/ai_security_review.py --dry-run
-          fi
-
-      - name: Upload AI Security Review report
-        uses: actions/upload-artifact@v4
-        with:
-          name: ai-security-report
-          path: ai-security-report.md
-
-  push-sign-and-gitops:
-    name: Push to ACR, Cosign Sign & GitOps Sync
-    runs-on: ubuntu-latest
-    needs: [build-and-scan, ai-security-review]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.ACR_LOGIN_SERVER != ''
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Azure OIDC Login
-        uses: azure/login@v2
-        with:
-          client-id: ${{ secrets.AZURE_CLIENT_ID }}
-          tenant-id: ${{ secrets.AZURE_TENANT_ID }}
-          allow-no-subscriptions: true
-
-      - name: Build and push image to ACR
-        run: |
-          SHORT_SHA="${GITHUB_SHA::8}"
-          ACR_NAME="${{ vars.ACR_LOGIN_SERVER }}"
-          az acr login --name "${ACR_NAME%%.*}"
-          docker build -t "${ACR_NAME}/portfolio-app:${SHORT_SHA}" .
-          docker push "${ACR_NAME}/portfolio-app:${SHORT_SHA}"
-
-      - name: Install Cosign
-        uses: sigstore/cosign-installer@v3
-
-      - name: Keyless Cosign sign image digest
-        env:
-          COSIGN_EXPERIMENTAL: "1"
-        run: |
-          SHORT_SHA="${GITHUB_SHA::8}"
-          IMAGE="${{ vars.ACR_LOGIN_SERVER }}/portfolio-app:${SHORT_SHA}"
-          DIGEST=$(docker inspect --format='{{index .RepoDigests 0}}' "$IMAGE")
-          cosign sign --yes --registry-referrers-mode oci-1-1 "$DIGEST"
-
-      - name: Update Kustomize image tag for Argo CD
-        run: |
-          SHORT_SHA="${GITHUB_SHA::8}"
-          python3 - <<PY
-          from pathlib import Path
-          import re
-          path = Path("k8s/overlays/dev/kustomization.yaml")
-          content = path.read_text()
-          updated, count = re.subn(
-              r'(- name:\s*portfolio-app\s*\n\s+newName:\s*[^\n]+\n\s+newTag:\s*)[^\s]+',
-              r'\g<1>${SHORT_SHA}',
-              content,
-              count=1,
-          )
-          assert count == 1, "Failed to update image tag"
-          path.write_text(updated)
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add k8s/overlays/dev/kustomization.yaml
-          git commit -m "chore(gitops): deploy aegiskube-app ${GITHUB_SHA::8} [skip ci]" || echo "No tag change"
-          git push origin main
+            evidence/promotion.patch
+            evidence/image.txt

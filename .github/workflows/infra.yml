@@ -1,0 +1,59 @@
+name: Mumbai blueprint and local demo
+on:
+  push:
+    branches: [main, aws-migration]
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@b9cd54a3c349d3f38e8881555d616ced269862dd
+        with:
+          terraform_version: 1.12.2
+          terraform_wrapper: false
+      - name: Verify zero-resource default without cloud authorization
+        working-directory: terraform
+        run: |
+          terraform init -input=false -backend=false
+          terraform validate
+          terraform test
+          terraform plan -input=false -refresh=false -out=empty.tfplan
+          terraform show -json empty.tfplan | jq -e '[(.resource_changes // [])[] | select(.change.actions != ["no-op"])] | length == 0'
+      - name: Check formatting
+        run: terraform fmt -recursive -check -diff terraform
+  demo:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - run: ./scripts/demo.sh
+      - if: failure()
+        run: docker compose logs --tail=60
+      - if: always()
+        run: docker compose down -v
+  local-kubernetes:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          persist-credentials: false
+      - name: Run the local overlay in a throwaway kind cluster
+        run: |
+          kind version
+          ./scripts/kind-demo.sh --smoke
+      - if: failure()
+        run: |
+          kubectl --context kind-aegiskube-demo -n dev get events --sort-by=.metadata.creationTimestamp
+          kubectl --context kind-aegiskube-demo -n dev logs deployment/portfolio-app --tail=50
+      - if: always()
+        run: kind delete cluster --name aegiskube-demo

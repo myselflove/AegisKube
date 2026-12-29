@@ -5,7 +5,6 @@ apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
   name: allow-app-ingress
-  namespace: dev
 spec:
   podSelector:
     matchLabels:
@@ -13,10 +12,10 @@ spec:
   policyTypes:
     - Ingress
   ingress:
-    - ports:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
         - protocol: TCP
           port: 8080
-      # No "from" specified = in Kubernetes, omitting the "from" field
-      # allows ALL sources on the specified port.
-      # This allows both ArgoCD/kubelet (probes) and Prometheus (monitoring namespace)
-      # to reach the application without additional boilerplate rules.

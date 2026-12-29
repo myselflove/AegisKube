@@ -1,0 +1,23 @@
+rules:
+  - id: avoid-java-shell
+    languages: [java]
+    severity: ERROR
+    message: Avoid launching operating-system commands from this HTTP service.
+    pattern: Runtime.getRuntime().exec(...)
+  - id: avoid-untrusted-java-deserialization
+    languages: [java]
+    severity: ERROR
+    message: Keep native Java object deserialization out of request handlers.
+    pattern: (ObjectInputStream $STREAM).readObject()
+  - id: python-no-dynamic-evaluation
+    languages: [python]
+    severity: ERROR
+    message: Parse data with JSON and never evaluate supplied expressions.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: exec(...)
+  - id: python-no-shell-mode
+    languages: [python]
+    severity: ERROR
+    message: Pass a fixed argument vector to subprocess.
+    pattern: subprocess.$COMMAND(..., shell=True, ...)

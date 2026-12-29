@@ -1,0 +1,63 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="3200" height="1800" viewBox="0 0 1600 900" role="img"><title>From commit to a reviewed release</title><desc>GITHUB ACTIONS    /    GITLAB CI</desc><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="4" markerHeight="4" orient="auto-start-reverse"><path d="M0 0L10 5L0 10Z" fill="#61829A"/></marker></defs>
+<rect x="0" y="0" width="1600" height="900" rx="0" fill="#F1F6FA" stroke="none" stroke-width="2"/>
+<rect x="0" y="0" width="1600" height="167" rx="0" fill="#0B2033" stroke="none" stroke-width="2"/>
+<path d="M54 33L71 26 88 33V48Q88 61 71 69Q54 61 54 48Z" fill="none" stroke="#4BDBC7" stroke-width="4"/><path d="M63 50L70 43 78 50" fill="none" stroke="#4BDBC7" stroke-width="4"/>
+<text x="104" y="56" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="start" fill="#4BDBC7">AEGISKUBE     /     02    DELIVERY</text>
+<text x="53" y="125" font-family="DejaVu Sans, sans-serif" font-size="45" font-weight="700" text-anchor="start" fill="#FFFFFF">From commit to a reviewed release</text>
+<text x="1548" y="55" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="700" text-anchor="end" fill="#FFB450">GITHUB ACTIONS    /    GITLAB CI</text>
+<text x="50" y="224" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#087B76">01    AUTOMATIC CHECKS</text>
+<text x="1548" y="224" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#466379">No AWS credentials</text>
+<rect x="50" y="254" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M9 11V25M9 22C9 14 27 20 27 11M9 3a4 4 0 1 0 .01 0M9 25a4 4 0 1 0 .01 0M27 3a4 4 0 1 0 .01 0" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(70 273)"/>
+<text x="120" y="301" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">Source</text>
+<text x="71" y="347" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Java + Python tests</text>
+<text x="71" y="378" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Render three overlays</text>
+<rect x="435" y="254" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M3 15a12 12 0 1 0 24 0a12 12 0 1 0 -24 0M24 24L34 34M9 16H13L16 10 20 19" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(455 273)"/>
+<text x="505" y="301" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">Semgrep</text>
+<text x="456" y="347" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Check committed rules</text>
+<text x="456" y="378" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Require scanned files</text>
+<path d="M397 330L432 330" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="820" y="254" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M3 9L18 1 33 9V27L18 35 3 27Z M3 9L18 17 33 9M18 17V35M10 5L25 13" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(840 273)"/>
+<text x="890" y="301" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">Docker image</text>
+<text x="841" y="347" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Build one candidate</text>
+<text x="841" y="378" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Save archive + checksum</text>
+<path d="M782 330L817 330" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="1205" y="254" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M18 2L32 8V16Q32 28 18 34Q4 28 4 16V8Z M11 17L16 22 25 12" stroke="#087B76" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(1225 273)"/>
+<text x="1275" y="301" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#087B76">Trivy + Syft</text>
+<text x="1226" y="347" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Image findings + SPDX</text>
+<text x="1226" y="378" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Publish review evidence</text>
+<path d="M1167 330L1202 330" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="50" y="439" width="1500" height="77" rx="15" fill="#122F47" stroke="none" stroke-width="2"/>
+<text x="82" y="487" font-family="DejaVu Sans, sans-serif" font-size="22" font-weight="700" text-anchor="start" fill="#FFB450">STOP</text>
+<text x="184" y="487" font-family="DejaVu Sans, sans-serif" font-size="24" font-weight="700" text-anchor="start" fill="#FFFFFF">A failed check, missing evidence or blocked finding prevents publication.</text>
+<text x="50" y="578" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#604AA4">02    MANUAL RELEASE</text>
+<text x="1548" y="578" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="end" fill="#466379">Protected branch + explicit opt-in</text>
+<rect x="50" y="610" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M5 15H31V33H5Z M10 15V10a8 8 0 1 1 16 0V15M18 22V26" stroke="#604AA4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(70 629)"/>
+<text x="120" y="657" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#604AA4">OIDC role</text>
+<text x="71" y="703" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Short-lived AWS access</text>
+<text x="71" y="734" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Verify saved archive</text>
+<rect x="435" y="610" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M3 8a15 6 0 1 0 30 0a15 6 0 1 0 -30 0M3 8V27a15 6 0 0 0 30 0V8M3 18a15 6 0 0 0 30 0" stroke="#604AA4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(455 629)"/>
+<text x="505" y="657" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#604AA4">Amazon ECR</text>
+<text x="456" y="703" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Load the same image</text>
+<text x="456" y="734" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Push and resolve digest</text>
+<path d="M397 686L432 686" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="820" y="610" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M18 2L32 8V16Q32 28 18 34Q4 28 4 16V8Z M11 17L16 22 25 12" stroke="#604AA4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(840 629)"/>
+<text x="890" y="657" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#604AA4">Cosign</text>
+<text x="841" y="703" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Sign digest and attest</text>
+<text x="841" y="734" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">the SPDX inventory</text>
+<path d="M782 686L817 686" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="1205" y="610" width="345" height="152" rx="15" fill="#FFFFFF" stroke="#D3E0E8" stroke-width="2"/>
+<path d="M6 2H22L30 10V34H6Z M22 2V11H30M12 17H24M12 24H21" stroke="#604AA4" fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.8" transform="translate(1225 629)"/>
+<text x="1275" y="657" font-family="DejaVu Sans, sans-serif" font-size="25" font-weight="700" text-anchor="start" fill="#604AA4">GitOps review</text>
+<text x="1226" y="703" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#112E46">Apply patch through PR</text>
+<text x="1226" y="734" font-family="DejaVu Sans, sans-serif" font-size="21" font-weight="400" text-anchor="start" fill="#466379">Argo CD syncs main</text>
+<path d="M1167 686L1202 686" stroke="#61829A" stroke-width="3" fill="none" marker-end="url(#arr)"/>
+<rect x="0" y="817" width="1600" height="83" rx="0" fill="#122F47" stroke="none" stroke-width="2"/>
+<text x="54" y="867" font-family="DejaVu Sans, sans-serif" font-size="23" font-weight="700" text-anchor="start" fill="#FFFFFF">Review boundary     /     CI produces a digest patch. A human reviews it before Argo CD deploys it.</text>
+</svg>

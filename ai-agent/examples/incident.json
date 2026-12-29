@@ -1,0 +1,1 @@
+{"desired":1,"ready":0,"readiness":"/actuator/health/readyz","targetPort":8080,"scrapes":[]}

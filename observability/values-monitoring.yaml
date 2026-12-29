@@ -16,11 +16,10 @@ prometheus:
         effect: NoSchedule
 
 grafana:
-  grafanaSpec:
-    resources:
-      requests:
-        cpu: 50m
-        memory: 200Mi
+  resources:
+    requests:
+      cpu: 50m
+      memory: 200Mi
   nodeSelector:
     workload: observability
   tolerations:
@@ -44,12 +43,11 @@ alertmanager:
         value: observability
         effect: NoSchedule
 
-kubeStateMetrics:
-  kubeStateMetricsSpec:
-    resources:
-      requests:
-        cpu: 25m
-        memory: 100Mi
+kube-state-metrics:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 100Mi
   nodeSelector:
       workload: observability
   tolerations:

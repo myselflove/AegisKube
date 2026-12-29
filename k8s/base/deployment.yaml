@@ -5,33 +5,32 @@ metadata:
   labels:
     app: portfolio-app
 spec:
-  replicas: 1
   selector:
     matchLabels:
       app: portfolio-app
   strategy:
     type: RollingUpdate
     rollingUpdate:
-      maxSurge: 0
-      maxUnavailable: 1
+      maxSurge: 1
+      maxUnavailable: 0
   template:
     metadata:
       labels:
         app: portfolio-app
-        azure.workload.identity/use: "true"  # Required for Workload Identity webhook injection
     spec:
       serviceAccountName: portfolio-app-sa
       containers:
         - name: portfolio-app
           # Real image (registry + tag) is injected by the environment overlay.
           image: portfolio-app
+          imagePullPolicy: IfNotPresent
           securityContext:
             runAsNonRoot: true
             # Explicit numeric UID matching the one created in Dockerfile (adduser -u 1001).
             # Required so Kubernetes can verify the container runs non-root without relying on usernames.
             runAsUser: 1001
             allowPrivilegeEscalation: false
-            readOnlyRootFilesystem: false
+            readOnlyRootFilesystem: true
             capabilities:
               drop:
                 - ALL
@@ -41,10 +40,10 @@ spec:
           resources:
             requests:
               cpu: "100m"
-              memory: "128Mi"
+              memory: "256Mi"
             limits:
               cpu: "300m"
-              memory: "256Mi"
+              memory: "384Mi"
           # Spring Boot Actuator health probes:
           readinessProbe:
             httpGet:
@@ -58,14 +57,19 @@ spec:
               port: 8080
             initialDelaySeconds: 20
             periodSeconds: 15
+          startupProbe:
+            httpGet:
+              path: /actuator/health/liveness
+              port: 8080
+            periodSeconds: 5
+            failureThreshold: 36
           volumeMounts:
-            - name: secrets-store
-              mountPath: "/mnt/secrets-store"
-              readOnly: true
+            - name: tmp
+              mountPath: /tmp
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
       volumes:
-        - name: secrets-store
-          csi:
-            driver: secrets-store.csi.k8s.io
-            readOnly: true
-            volumeAttributes:
-              secretProviderClass: portfolio-app-secrets
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
